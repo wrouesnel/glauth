@@ -12,14 +12,23 @@ on:
     tags:
       - wrouesnel-v*
 
+permissions:
+  contents: read
+
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
   container-build:
-    # workflow_run fires on any completion - only build images from passing builds.
-    if: github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
+    # workflow_run fires on any completion, including for pull requests, whose head
+    # branch can be a fork's "master". Only build images from passing builds of
+    # commits pushed to this repository.
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     permissions:
       contents: read
